@@ -1,3 +1,17 @@
+# Yazı Keyboard
+
+Open-source Azerbaijani-first writing keyboard: a fork of
+[HeliBoard](https://github.com/HeliBorg/HeliBoard) (GPL-3.0) with the Yazı
+offline writing checker being built into the suggestion strip.
+Languages: Azerbaijani first, then English, Russian, Turkish.
+Dictionaries and tiny correction models are built in; no AZLEKS, no server.
+Optional bring-your-own-AI layer planned. Phase 0: rebranded keyboard with a
+proper Azerbaijani layout — checker strip is Phase 1-2, not in yet.
+
+Upstream HeliBoard README follows.
+
+---
+
 # HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
 Does not use internet permission, and thus is 100% offline.
