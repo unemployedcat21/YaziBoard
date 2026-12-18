@@ -59,13 +59,16 @@ class SubtypeTest {
         SubtypeSettings.addEnabledSubtype(prefs, from)
         val to = from.toSettingsSubtype().withLayout(LayoutType.SYMBOLS, "symbols_arabic")
         SubtypeUtilsAdditional.changeAdditionalSubtype(from.toSettingsSubtype(), to, latinIME)
-        assertEquals(to, SubtypeSettings.getEnabledSubtypes(false).single().toSettingsSubtype())
+        // Azerbaijani + English are enabled by default, so match the edited subtype by locale
+        assertEquals(to, SubtypeSettings.getEnabledSubtypes(false)
+            .map { it.toSettingsSubtype() }.single { it.locale == to.locale })
 
         // change the new subtype to effectively be the same as original resource subtype
         val toNew = to.withoutLayout(LayoutType.SYMBOLS)
         assertEquals(from.toSettingsSubtype(), toNew)
         SubtypeUtilsAdditional.changeAdditionalSubtype(to, toNew, latinIME)
         assertEquals(emptyList(), SubtypeSettings.getAdditionalSubtypes().map { it.toSettingsSubtype() })
-        assertEquals(from.toSettingsSubtype(), SubtypeSettings.getEnabledSubtypes(false).single().toSettingsSubtype())
+        assertEquals(from.toSettingsSubtype(), SubtypeSettings.getEnabledSubtypes(false)
+            .map { it.toSettingsSubtype() }.single { it.locale == from.toSettingsSubtype().locale })
     }
 }
