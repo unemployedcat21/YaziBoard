@@ -144,10 +144,14 @@ object DictionaryInfoUtils {
         val cacheDir = getCacheDirectoryForLocale(locale, context) ?: return null
         val targetFile = File(cacheDir, "${dictionaryFileName.substringBefore("_")}.dict")
         try {
-            FileUtils.copyStreamToNewFile(
-                context.assets.open(ASSETS_DICTIONARY_FOLDER + File.separator + dictionaryFileName),
-                targetFile
-            )
+            val assetStream = context.assets.open(ASSETS_DICTIONARY_FOLDER + File.separator + dictionaryFileName)
+            // Yazı Keyboard: Azerbaijani dictionary ships as base64 text
+            // (main_az.dict.b64) so it can live in git as a text file;
+            // decode it to the real binary dictionary on extraction.
+            val inputStream = if (dictionaryFileName.endsWith(".b64"))
+                android.util.Base64InputStream(assetStream, android.util.Base64.DEFAULT)
+            else assetStream
+            FileUtils.copyStreamToNewFile(inputStream, targetFile)
         } catch (e: IOException) {
             Log.e(TAG, "Could not extract assets dictionary $dictionaryFileName", e)
             return null

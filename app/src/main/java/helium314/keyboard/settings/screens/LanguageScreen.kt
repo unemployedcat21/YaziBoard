@@ -151,6 +151,8 @@ private fun getSortedSubtypes(context: Context): List<InputMethodSubtype> {
         defaultAdditionalSubtypes.any { it.first == subtype.locale().language && it.second == subtype.extraValue }
 
     val subtypeSortComparator = compareBy<InputMethodSubtype>(
+        // Yazı Keyboard: Azerbaijani first, English second, always easy to find
+        { when (it.locale().language) { "az" -> 0; "en" -> 1; else -> 2 } },
         { it !in enabledSubtypes },
         { it.locale() !in localesWithDictionary },
         { it.locale() !in systemLocales },
