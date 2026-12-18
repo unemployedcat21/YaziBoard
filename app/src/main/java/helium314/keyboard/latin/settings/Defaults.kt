@@ -168,8 +168,14 @@ object Defaults {
     const val PREF_ADD_TO_PERSONAL_DICTIONARY = false
     @JvmField
     val PREF_NAVBAR_COLOR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-    const val PREF_ENABLED_SUBTYPES = ""
-    const val PREF_SELECTED_SUBTYPE = ""
+    // Yazı Keyboard: Azerbaijani + English enabled by default, Azerbaijani selected.
+    // Upstream default was "" (fall back to phone system languages), which hid
+    // Azerbaijani entirely on phones whose system language is not Azerbaijani.
+    const val PREF_ENABLED_SUBTYPES =
+        "az-AZ${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:azerbaijani,SupportTouchPositionCorrection${Separators.SETS}" +
+        "en-US${Separators.SET}SupportTouchPositionCorrection,TrySuppressingImeSwitcher"
+    const val PREF_SELECTED_SUBTYPE =
+        "az-AZ${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:azerbaijani,SupportTouchPositionCorrection"
     const val PREF_URL_DETECTION = false
     const val PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG = false
     const val PREF_TOOLBAR_MODE = "EXPANDABLE"

@@ -14,8 +14,8 @@ android {
         applicationId = "az.yazi.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 1000
-        versionName = "0.1.0"
+        versionCode = 1002
+        versionName = "0.1.2"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))

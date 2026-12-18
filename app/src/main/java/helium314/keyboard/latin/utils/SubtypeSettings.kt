@@ -246,9 +246,32 @@ object SubtypeSettings {
         additionalSubtypes.addAll(subtypes)
     }
 
+    /**
+     * Yazı Keyboard one-time migration: installs from before v0.1.1 have no
+     * Azerbaijani enabled (upstream default fell back to phone system languages),
+     * and changing Defaults alone does not fix existing installs. Add Azerbaijani
+     * + English to enabled subtypes once, select Azerbaijani if nothing was
+     * explicitly selected, then never touch the user's choices again.
+     */
+    private fun ensureYaziDefaultLanguages(prefs: SharedPreferences) {
+        if (prefs.getBoolean(PREF_YAZI_DEFAULT_LANGUAGES_APPLIED, false)) return
+        val defaults = createSettingsSubtypes(Defaults.PREF_ENABLED_SUBTYPES)
+        val current = createSettingsSubtypes(
+            prefs.getString(Settings.PREF_ENABLED_SUBTYPES, "")!!
+        )
+        val merged = (current + defaults).distinctBy { it.toPref() }
+        prefs.edit {
+            putString(Settings.PREF_ENABLED_SUBTYPES, createPrefSubtypes(merged))
+            if (prefs.getString(Settings.PREF_SELECTED_SUBTYPE, "").isNullOrEmpty())
+                putString(Settings.PREF_SELECTED_SUBTYPE, Defaults.PREF_SELECTED_SUBTYPE)
+            putBoolean(PREF_YAZI_DEFAULT_LANGUAGES_APPLIED, true)
+        }
+    }
+
     // requires loadResourceSubtypes to be called before
     private fun loadEnabledSubtypes(context: Context) {
         val prefs = context.prefs()
+        ensureYaziDefaultLanguages(prefs)
         val settingsSubtypes = createSettingsSubtypes(prefs.getString(Settings.PREF_ENABLED_SUBTYPES, Defaults.PREF_ENABLED_SUBTYPES)!!)
         for (settingsSubtype in settingsSubtypes) {
             if (settingsSubtype.isAdditionalSubtype(prefs)) {
@@ -307,4 +330,5 @@ object SubtypeSettings {
     private val systemLocales = mutableListOf<Locale>()
     private val systemSubtypes = mutableListOf<InputMethodSubtype>()
     private val TAG = SubtypeSettings::class.simpleName
+    private const val PREF_YAZI_DEFAULT_LANGUAGES_APPLIED = "yazi_default_languages_applied"
 }
