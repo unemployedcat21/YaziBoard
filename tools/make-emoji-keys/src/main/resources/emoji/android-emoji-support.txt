@@ -15,6 +15,29 @@
 # releasing new emojis through its Noto font, it might be more complicated to
 # keep track of new additions though Noto font.
 
+@37 # Unicode 18.0 (Sep 2026). Font ships via Noto update / Android 17 QPR+; gated to API 37 so
+# older devices only show these once the font probe in SupportedEmojis detects the glyphs.
+U+1FAEB # cracking face
+U+1FAF9 # leftwards thumb sign
+U+1FAF9 U+1F3FB # leftwards thumb sign: light skin tone
+U+1FAF9 U+1F3FC # leftwards thumb sign: medium-light skin tone
+U+1FAF9 U+1F3FD # leftwards thumb sign: medium skin tone
+U+1FAF9 U+1F3FE # leftwards thumb sign: medium-dark skin tone
+U+1FAF9 U+1F3FF # leftwards thumb sign: dark skin tone
+U+1FAFA # rightwards thumb sign
+U+1FAFA U+1F3FB # rightwards thumb sign: light skin tone
+U+1FAFA U+1F3FC # rightwards thumb sign: medium-light skin tone
+U+1FAFA U+1F3FD # rightwards thumb sign: medium skin tone
+U+1FAFA U+1F3FE # rightwards thumb sign: medium-dark skin tone
+U+1FAFA U+1F3FF # rightwards thumb sign: dark skin tone
+U+1FACC # monarch butterfly
+U+1FADD # pickle
+U+1F6D9 # lighthouse
+U+1FA8B # meteor
+U+1FA8C # eraser
+U+1FA8D # net with handle
+# Above emojis are presumably supported from Android 17 (API level 37), but maybe also for older versions with upgraded font
+
 @36 # As per emojipedia Unicode 17.0 would be Android 16 (API level 36) -- expected to also be for API 37
 U+1FAEA # distorted face
 U+1FAEF # fight cloud

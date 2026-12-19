@@ -2,6 +2,6 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/key_background_normal_lxx_base_border" />
-    <!-- Workaround to always round the functional key -->
-    <corners android:radius="500dp" />
+    <!-- Yazı: same 10dp corner radius as letter keys (Gboard-style), not a pill -->
+    <corners android:radius="10dp" />
 </shape>

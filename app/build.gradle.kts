@@ -14,8 +14,8 @@ android {
         applicationId = "az.yazi.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 1002
-        versionName = "0.1.2"
+        versionCode = 1003
+        versionName = "0.2.0"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -165,3 +165,44 @@ dependencies {
     testImplementation("androidx.test:runner:1.7.0")
     testImplementation("androidx.test:core:1.7.0")
 }
+
+// Yazı Phase 1: generate the checker dictionary asset from the committed
+// Azerbaijani wordlist (dictionaries/az.combined) so no extra large asset
+// lives in git. Output: assets/yazi/az-words.tsv ("word<TAB>freq" per line).
+val yaziDictSource = rootProject.file("dictionaries/az.combined")
+val yaziAssetsDir = layout.buildDirectory.dir("generated/yazi/assets")
+val generateYaziDictionary by tasks.registering {
+    notCompatibleWithConfigurationCache("Reads az.combined via script references")
+    inputs.file(yaziDictSource)
+    outputs.dir(yaziAssetsDir)
+    doLast {
+        val outFile = yaziAssetsDir.get().file("yazi/az-words.tsv").asFile
+        outFile.parentFile.mkdirs()
+        var count = 0
+        outFile.bufferedWriter(Charsets.UTF_8).use { writer ->
+            yaziDictSource.forEachLine(Charsets.UTF_8) { raw ->
+                val line = raw.trim()
+                if (line.startsWith("word=")) {
+                    val parts = line.removePrefix("word=").split(",")
+                    val word = parts.firstOrNull()?.trim().orEmpty()
+                    val freq = parts.firstOrNull { it.startsWith("f=") }
+                        ?.removePrefix("f=")?.trim()?.toIntOrNull() ?: 126
+                    if (word.isNotEmpty()) {
+                        writer.write("$word\t$freq\n")
+                        count++
+                    }
+                }
+            }
+        }
+        check(count > 100_000) { "Yazı dictionary generation produced only $count words" }
+        logger.lifecycle("Yazı dictionary asset: $count words")
+    }
+}
+android {
+    sourceSets {
+        getByName("main") {
+            assets.srcDir(yaziAssetsDir.get().asFile)
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(generateYaziDictionary) }

@@ -14,13 +14,31 @@ object SupportedEmojis {
 
     fun load(context: Context) {
         determineMaxSdk(context)
-        val maxSdk = context.prefs().getInt(Settings.PREF_EMOJI_MAX_SDK, 0)
+        val storedMaxSdk = context.prefs().getInt(Settings.PREF_EMOJI_MAX_SDK, 0)
+        val lines = context.assets.open("emoji/minApi.txt").reader().readLines()
+        // Re-probe the font on every load: the stored value is seeded once (or set manually in
+        // advanced settings), so without this a later system emoji-font update (e.g. Emoji 18.0
+        // arriving on Android 16) would never unlock the new emojis. The probe only ever raises
+        // the effective level when the glyph is really present, so it cannot cause tofu, and a
+        // manually raised stored value is still respected.
+        val maxSdk = maxOf(storedMaxSdk, probeMaxSdk(lines))
         unsupportedEmojis.clear()
-        context.assets.open("emoji/minApi.txt").reader().readLines().forEach {
+        lines.forEach {
             val s = it.split(" ")
             val minApi = s.first().toInt()
             if (minApi > maxSdk)
                 unsupportedEmojis.addAll(s.drop(1))
+        }
+    }
+
+    private fun probeMaxSdk(lines: List<String>): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return 0
+        val paint = Paint()
+        (KeyboardTypeface.emojiTypeface() ?: KeyboardTypeface.customTypeface())
+            ?.let { paint.setTypeface(it) }
+        return lines.maxOf {
+            val s = it.split(" ")
+            if (paint.hasGlyph(s[1])) s.first().toInt() else 0
         }
     }
 

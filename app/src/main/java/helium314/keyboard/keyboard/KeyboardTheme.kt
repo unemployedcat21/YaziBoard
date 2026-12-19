@@ -49,6 +49,11 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val STYLE_ROUNDED = "Rounded"
 
         // new themes that are just colors
+        // Yazı default themes: clean-room Gboard-style look (own palette values,
+        // no Gboard assets/code). Light gray bg + white keys / dark gray bg +
+        // slightly lighter keys, gray functional keys, flat with subtle bevel.
+        const val THEME_YAZI_LIGHT = "yazi_light"
+        const val THEME_YAZI_DARK = "yazi_dark"
         const val THEME_LIGHT = "light"
         const val THEME_HOLO_WHITE = "holo_white"
         const val THEME_DARK = "dark"
@@ -66,7 +71,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_SAND = "sand"
         const val THEME_VIOLETTE = "violette"
         fun getAvailableDefaultColors(prefs: SharedPreferences, isNight: Boolean) = listOfNotNull(
+            if (!isNight) THEME_YAZI_LIGHT else THEME_YAZI_DARK,
             if (!isNight) THEME_LIGHT else null, THEME_DARK,
+            if (!isNight) THEME_YAZI_DARK else null,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) THEME_DYNAMIC else null,
             if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == STYLE_HOLO) THEME_HOLO_WHITE else null,
             THEME_DARKER,
@@ -113,9 +120,39 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val COLOR_SPACEBAR_TEXT = "spacebar_text"
         const val COLOR_BACKGROUND = "background"
 
+        private const val PREF_YAZI_DEFAULT_THEME_APPLIED = "yazi_default_theme_applied"
+
+        /**
+         * One-time migration to the Yazı (Gboard-style) default theme for
+         * existing installs, same pattern as SubtypeSettings'
+         * yazi_default_languages_applied. Only prefs that are absent or still
+         * hold the old upstream defaults (Material / light / dark / no key
+         * borders) are switched; any other value counts as an explicit user
+         * choice and is never touched. Runs once, then never again.
+         */
+        private fun ensureYaziDefaultTheme(prefs: SharedPreferences) {
+            if (prefs.getBoolean(PREF_YAZI_DEFAULT_THEME_APPLIED, false)) return
+            prefs.edit {
+                val style = prefs.getString(Settings.PREF_THEME_STYLE, null)
+                if (style == null || style == STYLE_MATERIAL)
+                    putString(Settings.PREF_THEME_STYLE, STYLE_ROUNDED)
+                val colors = prefs.getString(Settings.PREF_THEME_COLORS, null)
+                if (colors == null || colors == THEME_LIGHT)
+                    putString(Settings.PREF_THEME_COLORS, THEME_YAZI_LIGHT)
+                val colorsNight = prefs.getString(Settings.PREF_THEME_COLORS_NIGHT, null)
+                if (colorsNight == null || colorsNight == THEME_DARK)
+                    putString(Settings.PREF_THEME_COLORS_NIGHT, THEME_YAZI_DARK)
+                if (!prefs.contains(Settings.PREF_THEME_KEY_BORDERS)
+                    || !prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, false))
+                    putBoolean(Settings.PREF_THEME_KEY_BORDERS, true)
+                putBoolean(PREF_YAZI_DEFAULT_THEME_APPLIED, true)
+            }
+        }
+
         @JvmStatic
         fun getKeyboardTheme(context: Context): KeyboardTheme {
             val prefs = context.prefs()
+            ensureYaziDefaultTheme(prefs)
             val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
             val borders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
             val matchingId = when (style) {
@@ -133,6 +170,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         @JvmStatic
         fun getColorsForCurrentTheme(context: Context): Colors {
             val prefs = context.prefs()
+            ensureYaziDefaultTheme(prefs)
             val isNight = SettingsActivity.forceNight
                 ?: (ResourceUtils.isNight(context.resources) && prefs.getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT))
             val themeName = SettingsActivity.forceTheme ?: if (isNight)
@@ -148,6 +186,42 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
             val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
             return when (themeName) {
+                // Yazı Light (Gboard-style, clean-room): #F1F3F4 bg, white keys,
+                // #DADCE0 functional keys, #202124 text. DefaultColors arg order:
+                // accent, background, keys, functional, spacebar, text, hint,
+                // suggestionText, spacebarText, gesture.
+                THEME_YAZI_LIGHT -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    "#1A73E8".toColorInt(),
+                    "#F1F3F4".toColorInt(),
+                    Color.WHITE,
+                    "#DADCE0".toColorInt(),
+                    Color.WHITE,
+                    "#202124".toColorInt(),
+                    "#9AA0A6".toColorInt(),
+                    "#202124".toColorInt(),
+                    "#80868B".toColorInt(),
+                    "#1A73E8".toColorInt(),
+                    keyboardBackground = backgroundImage
+                )
+                // Yazı Dark (Gboard-style, clean-room): #202124 bg, #3C4043 keys,
+                // #2D2E31 functional keys, #E8EAED text.
+                THEME_YAZI_DARK -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    "#8AB4F8".toColorInt(),
+                    "#202124".toColorInt(),
+                    "#3C4043".toColorInt(),
+                    "#2D2E31".toColorInt(),
+                    "#3C4043".toColorInt(),
+                    "#E8EAED".toColorInt(),
+                    "#9AA0A6".toColorInt(),
+                    "#E8EAED".toColorInt(),
+                    "#9AA0A6".toColorInt(),
+                    "#8AB4F8".toColorInt(),
+                    keyboardBackground = backgroundImage
+                )
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)
                     else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight)
