@@ -14,6 +14,7 @@ import helium314.keyboard.ShadowInputMethodService.Companion.selectedText
 import helium314.keyboard.ShadowInputMethodService.Companion.selectionEnd
 import helium314.keyboard.ShadowInputMethodService.Companion.selectionStart
 import helium314.keyboard.ShadowLocaleManagerCompat
+import helium314.keyboard.pinEnglishSubtypeForTests
 import helium314.keyboard.event.Event
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.MainKeyboardView
@@ -57,7 +58,10 @@ import kotlin.test.assertEquals
     ShadowFacilitator2::class,
 ])
 class InputLogicTest {
-    private val latinIME = Robolectric.setupService(LatinIME::class.java)
+    private val latinIME = run {
+        pinEnglishSubtypeForTests(androidx.test.core.app.ApplicationProvider.getApplicationContext<App>())
+        Robolectric.setupService(LatinIME::class.java)
+    }
     private val settingsValues get() = Settings.getValues()
     private val inputLogic get() = latinIME.mInputLogic
     private val connection: RichInputConnection get() = inputLogic.mConnection
@@ -731,8 +735,9 @@ class InputLogicTest {
         ShadowInputMethodService.reset()
         lastAddedWord = ""
 
-        // reset settings
+        // reset settings; app default is Azerbaijani, these tests assume English
         latinIME.prefs().edit { clear() }
+        pinEnglishSubtypeForTests(latinIME)
 
         setText("") // (re)sets selection and composing word
     }

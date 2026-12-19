@@ -18,11 +18,15 @@ import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import androidx.core.app.LocaleManagerCompat
+import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
 import com.android.inputmethod.latin.utils.BinaryDictionaryUtils
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.DictionaryFacilitatorImpl
+import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.common.StringUtils
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.prefs
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowInputMethodManager
@@ -35,14 +39,28 @@ object ShadowLocaleManagerCompat {
     fun getSystemLocales(context: Context) = LocaleListCompat.create(Locale.ENGLISH)
 }
 
+/**
+ * Yazı Keyboard defaults to Azerbaijani selected (AZ+EN enabled). Typing tests
+ * written upstream assume English, so pin English explicitly instead of
+ * relying on the app default.
+ */
+fun pinEnglishSubtypeForTests(context: Context) {
+    val english = "en-US${Separators.SET}SupportTouchPositionCorrection,TrySuppressingImeSwitcher"
+    context.prefs().edit {
+        putString(Settings.PREF_ENABLED_SUBTYPES, english)
+        putString(Settings.PREF_SELECTED_SUBTYPE, english)
+    }
+}
+
 // why doesn't the original ShadowInputMethodManager simply work?
 @Implements(InputMethodManager::class)
 class ShadowInputMethodManager2 : ShadowInputMethodManager() {
     @Implementation
     override fun getInputMethodList() = listOf(
-        if (BuildConfig.BUILD_TYPE == "debug" || BuildConfig.BUILD_TYPE == "debugNoMinify")
-            InputMethodInfo("helium314.keyboard.debug", "LatinIME", "HeliBoard debug", null)
-        else InputMethodInfo("helium314.keyboard", "LatinIME", "HeliBoard", null),
+        // Must match the app's applicationId (az.yazi.keyboard): the app finds
+        // its own IME by ctx.packageName, so the upstream helium314.keyboard
+        // package name here made that lookup return null in tests.
+        InputMethodInfo(BuildConfig.APPLICATION_ID, "LatinIME", "Yazı Keyboard", null)
     )
     @Implementation
     fun getShortcutInputMethodsAndSubtypes() = emptyMap<InputMethodInfo, List<InputMethodSubtype>>()
