@@ -78,6 +78,7 @@ import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeState;
 import helium314.keyboard.latin.utils.ToolbarMode;
 import helium314.keyboard.settings.SettingsActivity2;
+import helium314.keyboard.yazi.YaziStripController;
 import kotlin.Unit;
 
 import java.util.ArrayList;
@@ -114,6 +115,8 @@ public class LatinIME extends InputMethodService implements
             DictionaryFacilitatorProvider.getDictionaryFacilitator(false);
     private final DictionaryFacilitator mOriginalDictionaryFacilitator = mDictionaryFacilitator;
     final InputLogic mInputLogic = new InputLogic(this, this, mDictionaryFacilitator);
+    // Yazı Phase 1: offline Azerbaijani checker chips in the suggestion strip.
+    private YaziStripController mYaziStripController;
 
     // TODO: Move these {@link View}s to {@link KeyboardSwitcher}.
     private SuggestionStripView mSuggestionStripView;
@@ -502,6 +505,8 @@ public class LatinIME extends InputMethodService implements
         mReceiver.register(this);
 
         StatsUtils.onCreate(mSettings.getCurrent(), mRichImm);
+        mYaziStripController = new YaziStripController(this);
+        mYaziStripController.ensureLoaded();
     }
 
     private void loadSettings() {
@@ -1337,6 +1342,12 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void setSuggestions(final SuggestedWords suggestedWords) {
+        final SuggestedWords withYaziChips = maybeInjectYaziChips(suggestedWords);
+        if (withYaziChips != suggestedWords) {
+            setSuggestedWords(withYaziChips);
+            AccessibilityUtils.Companion.getInstance().setAutoCorrection(withYaziChips);
+            return;
+        }
         if (suggestedWords.isEmpty()) {
             // avoids showing clipboard suggestion when starting gesture typing
             // should be fine, as there will be another suggestion in a few ms
@@ -1358,10 +1369,63 @@ public class LatinIME extends InputMethodService implements
         }
     }
 
+    // Yazı Phase 1: Azerbaijani only, never in password / no-learning fields,
+    // suggest-only chips (no silent auto-correct). Returns the original
+    // SuggestedWords when there is nothing to add.
+    private SuggestedWords maybeInjectYaziChips(final SuggestedWords suggestedWords) {
+        try {
+            if (mYaziStripController == null || suggestedWords.isEmpty()
+                    || suggestedWords instanceof PunctuationSuggestions) {
+                return suggestedWords;
+            }
+            final SettingsValues values = mSettings.getCurrent();
+            if (values.mInputAttributes.mIsPasswordField
+                    || values.mInputAttributes.mNoLearning) {
+                mYaziStripController.clearChips();
+                return suggestedWords;
+            }
+            final Locale locale = mRichImm.getCurrentSubtypeLocale();
+            if (locale == null || !"az".equals(locale.getLanguage())) {
+                mYaziStripController.clearChips();
+                return suggestedWords;
+            }
+            final CharSequence before = mInputLogic.mConnection.getTextBeforeCursor(240, 0);
+            if (before == null || before.length() == 0) {
+                mYaziStripController.clearChips();
+                return suggestedWords;
+            }
+            final java.util.List<YaziStripController.Chip> chips =
+                    mYaziStripController.chipsFor(before.toString());
+            if (chips.isEmpty()) return suggestedWords;
+            return YaziStripController.Companion.inject(suggestedWords, chips);
+        } catch (final Exception e) {
+            return suggestedWords;
+        }
+    }
+
     // Called from {@link SuggestionStripView} through the {@link SuggestionStripView#Listener}
     // interface
     @Override
     public void pickSuggestionManually(SuggestedWordInfo suggestionInfo) {
+        // Yazı chip tap: replace exactly the checked span at the cursor.
+        if (mYaziStripController != null) {
+            final YaziStripController.Chip chip = mYaziStripController.chipFor(suggestionInfo);
+            if (chip != null) {
+                if (chip.getAddToPersonalDictionary()) {
+                    mYaziStripController.addToPersonalDictionary(chip.getIssue().getOriginal());
+                } else {
+                    final CharSequence before = mInputLogic.mConnection
+                            .getTextBeforeCursor(chip.getOriginalWithSuffix().length(), 0);
+                    if (before != null && before.toString().equals(chip.getOriginalWithSuffix())) {
+                        mInputLogic.mConnection.replaceTextAtCursor(
+                                chip.getOriginalWithSuffix(), chip.getReplacementWithSuffix(), 1);
+                    }
+                }
+                mYaziStripController.clearChips();
+                setNeutralSuggestionStrip();
+                return;
+            }
+        }
         InputTransaction completeInputTransaction = mInputLogic.onPickSuggestionManually(
                 mSettings.getCurrent(), suggestionInfo, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);

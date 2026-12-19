@@ -248,7 +248,7 @@ fun createAdvancedSettings(context: Context) = listOf(
             name = setting.title,
             key = setting.key,
             default = 0,
-            range = 21f..36f,
+            range = 21f..37f,
             description = {
                 "Android " + when(it) {
                     21 -> "5.0"
@@ -267,6 +267,7 @@ fun createAdvancedSettings(context: Context) = listOf(
                     34 -> "14"
                     35 -> "15"
                     36 -> "16"
+                    37 -> "17"
                     else -> "version unknown"
                 }
             },

@@ -727,6 +727,10 @@ New dictionary:
     <string name="day_night_mode_summary">Appearance will follow system settings</string>
     <!-- Option for setting navbar to follow keyboard color -->
     <string name="theme_navbar">Color navigation bar</string>
+    <!-- Theme name for Yazı light theme (Gboard-style look, clean-room) -->
+    <string name="theme_name_yazi_light" tools:keep="@string/theme_name_yazi_light">Yazı Light</string>
+    <!-- Theme name for Yazı dark theme (Gboard-style look, clean-room) -->
+    <string name="theme_name_yazi_dark" tools:keep="@string/theme_name_yazi_dark">Yazı Dark</string>
     <!-- Theme name for light theme -->
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Light</string>
     <!-- Theme name for holo white theme -->
