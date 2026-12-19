@@ -1,9 +1,11 @@
 package helium314.keyboard
 
 import android.view.MotionEvent
+import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.KeyboardElement
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.App
 import helium314.keyboard.latin.LatinIME
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -22,7 +24,11 @@ import kotlin.test.assertEquals
     ShadowLooper::class,
 ])
 class InputTest {
-    private val latinIME = Robolectric.setupService(LatinIME::class.java)
+    // App default is Azerbaijani; these upstream typing tests assume English.
+    private val latinIME = run {
+        pinEnglishSubtypeForTests(ApplicationProvider.getApplicationContext<App>())
+        Robolectric.setupService(LatinIME::class.java)
+    }
     private val keyboardSwitcher = KeyboardSwitcher.getInstance()
     init {
         ShadowLog.setupLogging()
